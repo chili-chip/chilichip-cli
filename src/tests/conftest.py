@@ -17,4 +17,5 @@ def config(tmp_path, monkeypatch):
     monkeypatch.setattr(platform_api, 'cache_dir', lambda: tmp_path / 'cache')
     monkeypatch.setattr(platform_api.time, 'sleep', lambda seconds: None)
     monkeypatch.delenv('CHILICHIP_PLATFORM_URL', raising=False)
+    monkeypatch.delenv('CHILI_PLATFORM_TOKEN', raising=False)
     return tmp_path

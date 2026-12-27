@@ -160,3 +160,111 @@ class FakePlatform:
     def __exit__(self, *args):
         self.server.shutdown()
         self.server.server_close()
+
+
+class FakeBuilds:
+    """In-memory copy of the platform's build endpoints for one C++ game, over real HTTP.
+
+    Shapes and errors follow chili-platform src/games/views.py (builds, set_live) and
+    src/games/serializers.py (GameBuildSerializer). Auth is "Authorization: Bearer chu_...".
+    """
+
+    def __init__(self, game=12, builds=None):
+        self.game = game
+        self.token = 'chu_test-token'
+        self.builds = builds or []  # rows as the API returns them, newest first
+        self.branches = {'public': None, 'testing': None}
+        self.refuse_upload = None  # (status, body) to answer the next uploads with
+        self.uploads = []  # (file name, bytes, note)
+        self.requests = []  # (method, path, headers)
+        self.server = None
+
+    @property
+    def url(self):
+        return f'http://127.0.0.1:{self.server.server_address[1]}'
+
+    @staticmethod
+    def row(number, **fields):
+        return {
+            'number': number, 'size': 1000, 'sha256': '0' * 64, 'device': 'RP2350', 'api_version': '0.6',
+            'title': 'Space Cat', 'author': 'ada', 'version': f'v1.{number}.0', 'note': '',
+            'review_status': 'pending', 'review_note': '', 'reviewed_at': None,
+            'scan_status': 'pending', 'created_at': '2026-12-27T10:00:00Z', **fields,
+        }
+
+    def __enter__(self):
+        import email
+        import hashlib
+        import http.server
+        import json
+        import threading
+
+        platform = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def reply(self, status, body):
+                data = body if isinstance(body, bytes) else json.dumps(body).encode()
+                self.send_response(status)
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def refused(self):
+                platform.requests.append((self.command, self.path, dict(self.headers)))
+                if self.headers.get('Authorization') != f'Bearer {platform.token}':
+                    self.reply(401, {'detail': 'Unknown or revoked upload token.'})
+                elif not self.path.startswith(f'/api/games/{platform.game}/builds/'):
+                    self.reply(404, {'detail': 'No Game matches the given query.'})
+                else:
+                    return False
+                return True
+
+            def body(self):
+                return {'builds': platform.builds, 'branches': platform.branches, 'testers': []}
+
+            def do_GET(self):
+                if not self.refused():
+                    self.reply(200, self.body())
+
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                if self.refused():
+                    return
+                if self.path.endswith('/live/'):
+                    return self.set_live(int(self.path.split('/')[-3]), json.loads(raw))
+                if platform.refuse_upload:
+                    return self.reply(*platform.refuse_upload)
+                message = email.message_from_bytes(
+                    b'Content-Type: ' + self.headers['Content-Type'].encode() + b'\r\n\r\n' + raw)
+                parts = {part.get_param('name', header='content-disposition'): part for part in message.get_payload()}
+                data = parts['file'].get_payload(decode=True)
+                note = parts['note'].get_payload(decode=True).decode() if 'note' in parts else ''
+                platform.uploads.append((parts['file'].get_filename(), data, note))
+                row = platform.row(len(platform.builds) + 1, size=len(data), note=note,
+                                   sha256=hashlib.sha256(data).hexdigest())
+                platform.builds.insert(0, row)
+                self.reply(201, row)
+
+            def set_live(self, number, body):
+                row = next((b for b in platform.builds if b['number'] == number), None)
+                if row is None:
+                    return self.reply(404, {'detail': 'Not found.'})
+                if body.get('branch') != 'testing':
+                    return self.reply(403, {'detail': 'An upload token sets builds live on testing only. '
+                                                      'Set public live on the website.'})
+                if row['review_status'] != 'approved':
+                    return self.reply(409, {'detail': 'Only an approved build can go live. '
+                                                      'This one is waiting for review or was rejected.'})
+                platform.branches['testing'] = number
+                self.reply(200, self.body())
+
+        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *args):
+        self.server.shutdown()
+        self.server.server_close()
