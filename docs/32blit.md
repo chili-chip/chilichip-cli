@@ -13,7 +13,7 @@ The SDK docs cover how to use it in a game: [Asset pipeline](https://sdk.chilich
 | `flash list` stops cleanly when the device stops answering | it crashed on a timeout |
 | packaged as `chilichip` with `pyproject.toml` | one install gives both commands |
 
-`32blit version` still prints the version CMake checks (0.8.0, the SDK needs at least 0.7.3).
+`32blit version` still prints the version CMake checks (0.9.0, the SDK needs at least 0.7.3).
 
 ## Commands
 

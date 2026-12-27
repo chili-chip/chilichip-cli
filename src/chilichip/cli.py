@@ -3,7 +3,7 @@ import pathlib
 
 import click
 
-from . import __version__, platform_api, project
+from . import __version__, platform_api, project, publish
 from .console import Console, find_console
 from .firmware import (factory_install, fetch_firmware, make_plan,
                        update_console)
@@ -13,6 +13,8 @@ TARGET = click.option('--console', 'target', flag_value='console', help='Build f
 DESKTOP = click.option('--desktop', 'target', flag_value='desktop', default=True, help='Build for this computer (default).')
 PLATFORM = click.option('--platform', 'url', envvar='CHILICHIP_PLATFORM_URL', metavar='URL',
                         help=f'Chili Platform address (default {platform_api.DEFAULT_URL}, or $CHILICHIP_PLATFORM_URL).')
+GAME = click.option('--game', type=int, required=True, metavar='ID',
+                    help="The number at the end of the game's address on the platform, .../sdk-games/ID.")
 
 
 @click.group(invoke_without_command=True)
@@ -227,6 +229,68 @@ def build_cmd(target):
 def run_cmd(target):
     """Build the game, then start it on this computer or on the console."""
     run_game(find_project(), target)
+
+
+def publisher(game, url):
+    url = platform_api.platform_url(url)
+    return publish.Publisher(url, publish.upload_token(publish.game_page(url, game)))
+
+
+@main.command('publish')
+@click.argument('file', type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
+@GAME
+@click.option('--note', default='', help='What changed, for you and the reviewer (up to 500 characters).')
+@PLATFORM
+def publish_cmd(file, game, note, url):
+    """Upload a .blit build of your C++ game to Chili Platform.
+
+    Needs an upload token from the game's page, in $CHILI_PLATFORM_TOKEN.
+    A reviewer checks every build; then you set it live.
+
+    \b
+    chilichip build --console
+    chilichip publish out/build/vgc-blit/space-cat.blit --game 12 --note "New level"
+    """
+    info = publish.check_build(file)
+    click.echo(f'{info.title} {info.version} by {info.author}, API {info.api[0]}.{info.api[1]}')
+    client = publisher(game, url)
+    build = publish.publish(client, game, file, note)
+    status = publish.REVIEW_NAMES.get(build['review_status'], build['review_status'])
+    click.echo(f'{info.title} {info.version} is build {build["number"]}: {status}.')
+    click.echo(f'See it at {publish.game_page(client.url, game)} or with: chilichip builds --game {game}')
+
+
+@main.command()
+@GAME
+@PLATFORM
+def builds(game, url):
+    """List the builds of your C++ game on Chili Platform and their review status."""
+    body = publisher(game, url).builds(game)
+    if not body['builds']:
+        click.echo(f'No builds yet. Upload one with: chilichip publish game.blit --game {game}')
+        return
+    for row in body['builds']:
+        status = publish.REVIEW_NAMES.get(row['review_status'], row['review_status'])
+        live = [name for name, number in body['branches'].items() if number == row['number']]
+        line = (f'{row["number"]:5d}  {row["version"]:16}  {platform_api.size_text(row["size"]):>8}  '
+                f'{status:18}  {"live on " + " and ".join(live) if live else ""}')
+        click.echo(line.rstrip())
+        if row['review_note']:
+            click.echo(f'       Reviewer: {row["review_note"]}')
+
+
+@main.command('set-live')
+@click.argument('number', type=int)
+@GAME
+@PLATFORM
+def set_live(number, game, url):
+    """Put approved build NUMBER on the testing branch, for you and your testers.
+
+    Setting a build live for all players (public) is done on the website.
+    """
+    client = publisher(game, url)
+    client.set_testing(game, number)
+    click.echo(f'Build {number} is live on testing. Set it live on public at {publish.game_page(client.url, game)}')
 
 
 @main.command()

@@ -41,6 +41,7 @@ class BlitInfo:
     author: str
     version: str
     checksum: int | None
+    category: str = ''
 
 
 @dataclass(frozen=True)
@@ -61,33 +62,43 @@ def find_console():
     raise ChilichipError('No console found. Connect it with a USB cable and switch it on.')
 
 
+def blit_code_range(data):
+    """Where the game's code starts and ends in a .blit; its metadata follows. None if it is no .blit."""
+    start = 0
+    if data[:4] == b'RELO' and len(data) >= 8:  # 32Blit games start with a relocation table
+        count, = struct.unpack_from('<I', data, 4)
+        start = 8 + count * 4
+
+    if len(data) < start + 28 or data[start:start + 4] != b'BLIT':
+        return None
+    end, = struct.unpack_from('<I', data, start + 16)
+    return start, start + (end & 0x1FFFFFF)
+
+
 def read_blit(path):
     """Read the header and metadata of a .blit file."""
     path = pathlib.Path(path)
     data = path.read_bytes()
 
-    start = 0
-    if data[:4] == b'RELO':  # 32Blit games start with a relocation table
-        count, = struct.unpack_from('<I', data, 4)
-        start = 8 + count * 4
-
-    if len(data) < start + 28 or data[start:start + 4] != b'BLIT':
+    code = blit_code_range(data)
+    if code is None:
         raise ChilichipError(f'{path.name} is not a .blit file.')
+    start, meta_start = code
 
-    end, device_id = struct.unpack_from('<IB', data, start + 16)
+    device_id = data[start + 20]
     api = struct.unpack_from('<HH', data, start + 24) if device_id else (0, 0)
 
-    title = author = version = ''
+    title = author = version = category = ''
     checksum = None
-    meta_start = start + (end & 0x1FFFFFF)
     if device_id == DEVICE_RP2350 and data[meta_start:meta_start + 8] == b'BLITMETA':
         try:
             meta = struct_blit_meta_standalone.parse(data[meta_start:]).data
             title, author, version, checksum = meta.title, meta.author, meta.version, meta.checksum
+            category = meta.category
         except ConstructError:
             pass
 
-    return BlitInfo(device_id, tuple(api), title, author, version, checksum)
+    return BlitInfo(device_id, tuple(api), title, author, version, checksum, category)
 
 
 def check_blit(info, name, loader_api=None):

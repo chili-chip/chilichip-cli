@@ -17,13 +17,17 @@ Every command has `--help`. Errors print one line starting with `Error:` and exi
 | [`chilichip new NAME`](projects.md#new) | `--template game\|rpg`, `--author` | Makes a new game from a template. |
 | [`chilichip build`](projects.md#build) | `--desktop` (default), `--console` | Builds the game in the current folder. |
 | [`chilichip run`](projects.md#run) | `--desktop` (default), `--console` | Builds and starts the game. |
+| [`chilichip publish FILE`](publish.md#upload-a-build) | `--game ID`, `--note`, `--platform` | Uploads a `.blit` build of your C++ game to Chili Platform. |
+| [`chilichip builds`](publish.md#see-the-review) | `--game ID`, `--platform` | Lists the game's builds and their review status. |
+| [`chilichip set-live NUMBER`](publish.md#test-it-then-go-live) | `--game ID`, `--platform` | Puts an approved build on testing. |
 | [`chilichip doctor`](doctor.md) | | Checks tools, SDKs and the console. |
 
 ## Environment variables
 
 | Variable | Effect |
 | -------- | ------ |
-| `CHILICHIP_PLATFORM_URL` | The Chili Platform address for `login`, `library`, `logout` and `install --from-platform`. Default `https://platform.chilichip.eu`. |
+| `CHILICHIP_PLATFORM_URL` | The Chili Platform address for `login`, `library`, `logout`, `install --from-platform`, `publish`, `builds` and `set-live`. Default `https://platform.chilichip.eu`. |
+| `CHILI_PLATFORM_TOKEN` | The [upload token](publish.md#before-the-first-upload) for `publish`, `builds` and `set-live`. |
 | `GITHUB_TOKEN` | Sent to the GitHub API by `update`, to avoid the rate limit of 60 requests an hour. Any token works; it needs no scopes. |
 
 ## Files
