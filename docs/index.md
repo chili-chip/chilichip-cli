@@ -8,6 +8,7 @@
 | Put games on it | [`chilichip install game.blit`](games.md) | Installs `.blit` games and `.bitsy` files over USB, no drive copying. |
 | Start a game | [`chilichip new space-cat`](projects.md) | Makes a new game from the ChiliChip template. |
 | Play it | [`chilichip run`](projects.md#run) | Builds the game and starts it on your computer or on the console. |
+| Share it | [`chilichip publish`](publish.md) | Uploads a build to Chili Platform, where it is reviewed. |
 
 Run `chilichip` with no command to open the [TUI](tui.md), which does the same jobs with menus:
 
@@ -16,7 +17,7 @@ Run `chilichip` with no command to open the [TUI](tui.md), which does the same j
 ## Quick start
 
 ```bash
-pipx install https://github.com/chili-chip/chilichip-cli/releases/download/v0.8.0/chilichip-0.8.0-py3-none-any.whl
+pipx install https://github.com/chili-chip/chilichip-cli/releases/download/v0.9.0/chilichip-0.9.0-py3-none-any.whl
 chilichip update                      # bring the console up to date
 chilichip new space-cat && cd space-cat
 chilichip run                         # play it on your computer

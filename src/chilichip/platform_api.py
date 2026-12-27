@@ -100,28 +100,34 @@ def forget_token(url):
 class Platform:
     """A small client for the platform's device API."""
 
+    auth_scheme = 'Device'
+    unknown_token = ('The platform no longer knows this computer: it was unlinked or revoked. '
+                     'Run: chilichip login')
+
     def __init__(self, url, token=None):
         self.url = platform_url(url)
         self.token = token
 
-    def request(self, method, path, body=None):
-        """Send a request. Returns (status, headers, bytes); 4xx answers are returned, not raised."""
-        data = json.dumps(body).encode() if body is not None else None
+    def request(self, method, path, body=None, content=None, content_type='application/json', timeout=30):
+        """Send a request, with body as JSON or content as it is.
+
+        Returns (status, headers, bytes); 4xx answers are returned, not raised.
+        """
+        data = json.dumps(body).encode() if body is not None else content
         request = urllib.request.Request(self.url + path, data=data, method=method)
         request.add_header('Accept', 'application/json')
         request.add_header('User-Agent', 'chilichip-cli')
         if data is not None:
-            request.add_header('Content-Type', 'application/json')
+            request.add_header('Content-Type', content_type)
         if self.token:
-            request.add_header('Authorization', f'Device {self.token}')
+            # not repeated on a redirect, so the token can't reach another host
+            request.add_unredirected_header('Authorization', f'{self.auth_scheme} {self.token}')
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.status, response.headers, response.read()
         except urllib.error.HTTPError as e:
             if e.code == 401 and self.token:
-                raise PlatformError(
-                    'The platform no longer knows this computer: it was unlinked or revoked. '
-                    'Run: chilichip login')
+                raise PlatformError(self.unknown_token)
             if 400 <= e.code < 500:
                 return e.code, e.headers, e.read()
             raise PlatformError(f'The platform answered {e.code} for {path}. Try again later.')
@@ -129,8 +135,8 @@ class Platform:
             reason = getattr(e, 'reason', e)
             raise PlatformError(f'Cannot reach {self.url}: {reason}')
 
-    def json(self, method, path, body=None):
-        status, _, data = self.request(method, path, body)
+    def json(self, method, path, body=None, **kwargs):
+        status, _, data = self.request(method, path, body, **kwargs)
         try:
             return status, json.loads(data or b'{}')
         except ValueError:

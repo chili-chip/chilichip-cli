@@ -6,6 +6,8 @@ The code is in `src/`:
 | ---- | ---- |
 | `src/chilichip/console.py` | Finding the console, the `.blit` header, the version command, installing, BOOTSEL. |
 | `src/chilichip/firmware.py` | GitHub releases, downloads, the update plan and the update itself. |
+| `src/chilichip/platform_api.py` | The Chili Platform account: login, library, downloads. |
+| `src/chilichip/publish.py` | Uploading builds with an upload token. |
 | `src/chilichip/project.py` | `new`, `build`, `run`, `doctor`. |
 | `src/chilichip/cli.py` | The `chilichip` command. |
 | `src/chilichip/tui.py` | The TUI, built with [Textual](https://textual.textualize.io/). |
@@ -35,6 +37,8 @@ python -m pytest
 | `tests/test_chilichip_console.py` | Console detection, `.blit` checks, the serial commands against a fake port, BOOTSEL drive detection |
 | `tests/test_chilichip_firmware.py` | Version compare, release assets, sha256 checks, the update plan and flow |
 | `tests/test_chilichip_project.py` | Renaming the template, presets, builds, `doctor` |
+| `tests/test_chilichip_platform.py` | Login, library and downloads against a fake platform over HTTP |
+| `tests/test_chilichip_publish.py` | The checks before an upload, `publish`, `builds` and `set-live` against a fake platform over HTTP |
 | `tests/test_chilichip_cli.py` | The commands and the TUI starting up |
 | `tests/test_*.py` (others) | The upstream 32blit tools |
 

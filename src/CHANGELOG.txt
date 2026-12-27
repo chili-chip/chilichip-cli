@@ -1,10 +1,12 @@
-Unreleased
-----------
+0.9.0
+-----
 
 * chilichip login, logout and library: link this computer to Chili Platform with a code (RFC 8628 device flow)
 * chilichip install --from-platform GAME... / --all: download library games, check their sha256 and install them over USB
 * TUI: Library tab
 * chilichip install takes .beat files (Chili Beat), into beat-games/ on the drive
+* chilichip publish: upload a .blit build of a C++ game to Chili Platform, from a terminal or CI, with an upload token
+* chilichip builds and set-live: see the review status, put an approved build on testing
 
 0.8.0
 -----

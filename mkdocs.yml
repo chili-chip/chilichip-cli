@@ -77,6 +77,7 @@ nav:
       - Games from Chili Platform: platform.md
   - Your games:
       - New, build and run: projects.md
+      - Publish a game: publish.md
       - Doctor: doctor.md
   - The TUI: tui.md
   - Reference:

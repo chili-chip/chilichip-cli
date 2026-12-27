@@ -6,13 +6,14 @@
 One command for the ChiliChip console: update its firmware, install games, and make your own.
 
 ```bash
-pipx install https://github.com/chili-chip/chilichip-cli/releases/download/v0.8.0/chilichip-0.8.0-py3-none-any.whl
+pipx install https://github.com/chili-chip/chilichip-cli/releases/download/v0.9.0/chilichip-0.9.0-py3-none-any.whl
 
 chilichip update                        # latest loader, home screen and Bitsy player
 chilichip install space-cat.blit        # or a .bitsy file
 chilichip new space-cat && cd space-cat
 chilichip run                           # on your computer
 chilichip run --console                 # on the console
+chilichip publish game.blit --game 12   # upload a build to Chili Platform
 chilichip                               # the TUI
 ```
 
@@ -25,6 +26,7 @@ chilichip                               # the TUI
 | `chilichip login`, `library`, `install --from-platform GAME` | Links this computer to your [Chili Platform](https://platform.chilichip.eu) account and installs games from your library over USB. |
 | `chilichip new NAME [--template game\|rpg]` | Makes a new game from the ChiliChip template. |
 | `chilichip build [--console]`, `run [--console]` | Builds the game, and starts it on the desktop or the console. |
+| `chilichip publish FILE --game ID`, `builds`, `set-live` | Uploads a build of your C++ game to Chili Platform and shows its review. |
 | `chilichip doctor` | Checks tools, SDKs and the console. |
 
 **Docs: [cli.chilichip.eu](https://cli.chilichip.eu/)** (source in [docs/](docs/index.md)).
